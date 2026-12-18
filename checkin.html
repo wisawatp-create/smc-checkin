@@ -71,7 +71,9 @@
 <body>
   <div class="card">
     <h2 id="pageTitle">บันทึกเวลาเข้างาน (GPS)</h2>
-    <p id="userDisplay">กำลังตรวจสอบข้อมูลผู้ใช้...</p>
+    <div id="userDisplay" style="font-size: 14px; color: #333; margin-bottom: 14px; background: #e8f5e9; padding: 10px 14px; border-radius: 10px; text-align: left; line-height: 1.6;">
+      กำลังตรวจสอบข้อมูลผู้ใช้...
+    </div>
 
     <div class="info">
       <div><strong>พิกัด:</strong> <span id="coordsText">กำลังค้นหาตำแหน่ง GPS...</span></div>
@@ -140,7 +142,28 @@
           return;
         }
         currentProfile = await liff.getProfile();
-        document.getElementById("userDisplay").textContent = "ผู้ใช้: " + currentProfile.displayName;
+
+        // แสดงชื่อ LINE รอไว้ก่อนระหว่างโหลดข้อมูลจาก Sheet
+        const userDisplay = document.getElementById("userDisplay");
+        userDisplay.innerHTML = `<div><strong>LINE:</strong> ${currentProfile.displayName}</div><div>กำลังโหลดข้อมูลชื่อ-สกุล...</div>`;
+
+        // ดึงชื่อ-นามสกุล และกลุ่มงานจากแท็บ Users
+        const res = await fetch(`${GAS_URL}?action=getUser&userId=${encodeURIComponent(currentProfile.userId)}&t=${Date.now()}`);
+        const userRes = await res.json();
+        
+       if (userRes.status === "success") {
+          userDisplay.innerHTML = `
+            <div><strong>LINE:</strong> ${currentProfile.displayName}</div>
+            <div><strong>ชื่อ-สกุล:</strong> ${userRes.name}</div>
+            <div><strong>กลุ่มงาน:</strong> ${userRes.group}</div>
+          `;
+        } else {
+          userDisplay.style.background = "#ffebee";
+          userDisplay.innerHTML = `
+            <div><strong>LINE:</strong> ${currentProfile.displayName}</div>
+            <div style="color:#c62828;"><strong>สถานะ:</strong> ยังไม่ได้ลงทะเบียน กรุณาลงทะเบียนก่อนใช้งาน</div>
+          `;
+        }
         getGPS();
       } catch (err) {
         console.error("LIFF Init Error:", err);
