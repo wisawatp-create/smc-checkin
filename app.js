@@ -148,20 +148,32 @@ async function sendData(actionType) {
     const result = await response.json();
 
     if (result.status === "success") {
-      // ตรวจสอบว่าเปิดอยู่ในแอป LINE และมีสิทธิ์ส่งข้อความเข้าแชท
       if (liff.isInClient()) {
+        try {
           await liff.sendMessages([
-          {
-            type: "text",
-            text: "ลงทะเบียน"
-          }
-        ]);
+            {
+              type: "text",
+              text: "ลงทะเบียน"
+            }
+          ]);
+        } catch (msgErr) {
+          console.error("Send message error:", msgErr);
+          alert("ลงทะเบียนสำเร็จแล้ว แต่ส่งข้อความเข้าแชทไม่สำเร็จ: " + msgErr.message);
+        }
         liff.closeWindow();
-      }  else {
+      } else {
         alert("ลงทะเบียนเรียบร้อยแล้ว กรุณากลับไปที่ห้องแชท LINE");
       }
     } else {
       alert("เกิดข้อผิดพลาด: " + result.message);
+
+      // ปิดหน้าต่างอัตโนมัติเมื่อเปิดอยู่ในแอป LINE และเป็นข้อความแจ้งเตือนว่าเคยลงทะเบียนแล้ว/ชื่อซ้ำ
+      if (
+        liff.isInClient() &&
+        (result.message.includes("เคยลงทะเบียน") || result.message.includes("ถูกใช้ลงทะเบียน"))
+      ) {
+        liff.closeWindow();
+      }
     }
   } catch (error) {
     console.error("Error:", error);
