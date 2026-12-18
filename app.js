@@ -1,5 +1,5 @@
 // 1. ตั้งค่า LINE LIFF ID และ URL ของ Google Apps Script Web App
-const LIFF_ID = "YOUR_LIFF_ID_HERE";
+const LIFF_ID = "2013277405-LJzfWTAr";
 const GAS_URL = "https://script.google.com/macros/s/AKfycbwE1w9Njv8UlAnpz_WpgPdrudzxhmdI3wPSOZkPckQc5PsXe3CHuQLyxsa6Lvc7ph64mg/exec";
 
 let currentUser = null;
