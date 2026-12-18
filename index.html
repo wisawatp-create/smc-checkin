@@ -58,4 +58,61 @@
       width: 100%;
       padding: 12px;
       font-size: 1rem;
-      border:
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      background-color: #fff;
+      margin-bottom: 16px;
+    }
+    select:disabled {
+      background-color: #f3f4f6;
+      color: #9ca3af;
+    }
+    button {
+      width: 100%;
+      padding: 14px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #fff;
+      background-color: #06c755;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+    button:hover {
+      background-color: #05a847;
+    }
+    button:disabled {
+      background-color: #a3d9b8;
+      cursor: not-allowed;
+    }
+    .btn-checkout {
+      background-color: #ef4444;
+    }
+    .btn-checkout:hover {
+      background-color: #dc2626;
+    }
+    .btn-checkout:disabled {
+      background-color: #fca5a5;
+    }
+    .error-text {
+      color: #ef4444;
+      text-align: center;
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div id="loading">กำลังโหลดข้อมูล...</div>
+    <div id="app" style="display: none;">
+      <h2 id="page-title"></h2>
+      <p id="user-name"></p>
+      <div id="content"></div>
+    </div>
+  </div>
+
+  <!-- เชื่อมต่อไฟล์ app.js แบบ Relative Path -->
+  <script src="./app.js"></script>
+</body>
+</html>
