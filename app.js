@@ -148,9 +148,17 @@ async function sendData(actionType) {
     const result = await response.json();
 
     if (result.status === "success") {
-      alert(result.message);
+      // ตรวจสอบว่าเปิดอยู่ในแอป LINE และมีสิทธิ์ส่งข้อความเข้าแชท
       if (liff.isInClient()) {
+          await liff.sendMessages([
+          {
+            type: "text",
+            text: "ลงทะเบียน"
+          }
+        ]);
         liff.closeWindow();
+      }  else {
+        alert("ลงทะเบียนเรียบร้อยแล้ว กรุณากลับไปที่ห้องแชท LINE");
       }
     } else {
       alert("เกิดข้อผิดพลาด: " + result.message);
