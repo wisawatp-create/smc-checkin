@@ -169,8 +169,7 @@ async function sendData(actionType) {
 
       // ปิดหน้าต่างอัตโนมัติเมื่อเปิดอยู่ในแอป LINE และเป็นข้อความแจ้งเตือนว่าเคยลงทะเบียนแล้ว/ชื่อซ้ำ
       if (
-        liff.isInClient() &&
-        (result.message.includes("เคยลงทะเบียน") || result.message.includes("ถูกใช้ลงทะเบียน"))
+        liff.isInClient() && (msg.includes("เคย") || msg.includes("ซ้ำ") || msg.includes("ถูกใช้")
       ) {
         liff.closeWindow();
       }
