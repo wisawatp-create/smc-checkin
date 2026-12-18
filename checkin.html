@@ -3,74 +3,163 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Check-in พิกัด GPS</title>
+  <title>บันทึกเวลาเข้า-ออกงาน (GPS)</title>
   <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   <style>
-    body { font-family: sans-serif; padding: 20px; text-align: center; background: #f5f7fa; }
-    .card { background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); max-width: 400px; margin: auto; }
-    button { width: 100%; padding: 14px; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; color: #fff; background: #1E88E5; cursor: pointer; margin-top: 15px; }
-    button:disabled { background: #90caf9; }
-    .info { text-align: left; font-size: 14px; color: #444; margin: 12px 0; background: #f0f4f8; padding: 10px; border-radius: 8px; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 20px;
+      text-align: center;
+      background: #f5f7fa;
+      margin: 0;
+    }
+    .card {
+      background: #ffffff;
+      padding: 24px 20px;
+      border-radius: 14px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+      max-width: 400px;
+      margin: 20px auto;
+    }
+    h2 {
+      margin-top: 0;
+      font-size: 20px;
+      color: #222222;
+    }
+    #userDisplay {
+      font-size: 15px;
+      color: #555555;
+      margin-bottom: 16px;
+    }
+    .info {
+      text-align: left;
+      font-size: 14px;
+      color: #333333;
+      margin: 14px 0;
+      background: #f0f4f8;
+      padding: 12px 14px;
+      border-radius: 10px;
+      line-height: 1.7;
+    }
     .status-ok { color: #06c755; font-weight: bold; }
     .status-err { color: #e53935; font-weight: bold; }
+    button {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: bold;
+      color: #ffffff;
+      background: #1E88E5;
+      cursor: pointer;
+      margin-top: 12px;
+      transition: opacity 0.2s;
+    }
+    button:disabled {
+      background: #b0bec5;
+      cursor: not-allowed;
+    }
+    .btn-retry {
+      background: #607d8b;
+      padding: 10px;
+      font-size: 14px;
+      margin-top: 8px;
+    }
   </style>
 </head>
 <body>
   <div class="card">
-    <h2>บันทึกเวลาเข้างาน (GPS)</h2>
+    <h2 id="pageTitle">บันทึกเวลาเข้างาน (GPS)</h2>
     <p id="userDisplay">กำลังตรวจสอบข้อมูลผู้ใช้...</p>
+
     <div class="info">
-      <div>พิกัด: <span id="coordsText">กำลังค้นหาตำแหน่ง GPS...</span></div>
-      <div>ระยะห่าง: <span id="distanceText">-</span></div>
+      <div><strong>พิกัด:</strong> <span id="coordsText">กำลังค้นหาตำแหน่ง GPS...</span></div>
+      <div><strong>ระยะห่าง:</strong> <span id="distanceText">-</span></div>
       <div id="rangeStatus"></div>
     </div>
-    <button id="btnCheckIn" disabled>ยืนยัน Check-in</button>
+
+    <button id="btnSubmit" disabled>ยืนยัน Check-in</button>
+    <button id="btnRetry" class="btn-retry" style="display: none;">รีเฟรชพิกัด GPS อีกครั้ง</button>
   </div>
 
   <script>
+    // =========================================================
+    // ตั้งค่าหลัก
+    // =========================================================
     const LIFF_ID = "2013277405-Hfks5KKW";
-    const GAS_URL = "https://script.google.com/macros/s/AKfycbwE1w9Njv8UlAnpz_WpgPdrudzxhmdI3wPSOZkPckQc5PsXe3CHuQLyxsa6Lvc7ph64mg/exec";
+    const GAS_URL = "ใส่_WEB_APP_URL_ลงท้ายด้วย_exechttps://script.google.com/macros/s/AKfycbwE1w9Njv8UlAnpz_WpgPdrudzxhmdI3wPSOZkPckQc5PsXe3CHuQLyxsa6Lvc7ph64mg/exec"; // ⚠️ เปลี่ยนเป็น URL Apps Script ของคุณ
 
-    // ตั้งค่าพิกัดศูนย์กลาง (เช่น โรงพยาบาล/สถานที่ทำงาน) และรัศมีที่อนุญาต (เมตร)
-    const TARGET_LAT = 15.1918158; // เปลี่ยนเป็นละติจูดสถานที่จริง
-    const TARGET_LNG = 100.1252526; // เปลี่ยนเป็นลองจิจูดสถานที่จริง
-   
-    const MAX_DISTANCE_METERS = 0; // อนุญาตภายในรัศมี 500 เมตร (ตั้งเป็น 0 หากไม่จำกัดระยะ)
+    // พิกัดโรงพยาบาลชัยนาทนเรนทร
+    const TARGET_LAT = 15.1918158;
+    const TARGET_LNG = 100.1252526;
+    const MAX_DISTANCE_METERS = 0; // 0 = ไม่จำกัดระยะ (เปลี่ยนเป็น 500 หากต้องการล็อกรัศมี 500 เมตร)
+
+    // =========================================================
+    // ตรวจสอบโหมดจาก URL (?type=checkout)
+    // =========================================================
+    const urlParams = new URLSearchParams(window.location.search);
+    const isCheckOut = urlParams.get("type") === "checkout";
+    const currentAction = isCheckOut ? "checkout_gps" : "checkin_gps";
+    const actionLabel = isCheckOut ? "Check-out" : "Check-in";
+
+    const pageTitle = document.getElementById("pageTitle");
+    const btnSubmit = document.getElementById("btnSubmit");
+    const btnRetry = document.getElementById("btnRetry");
+
+    pageTitle.textContent = isCheckOut ? "บันทึกเวลาออกงาน (GPS)" : "บันทึกเวลาเข้างาน (GPS)";
+    btnSubmit.textContent = "ยืนยัน " + actionLabel;
+    if (isCheckOut) {
+      btnSubmit.style.background = "#FB8C00"; // สีส้มสำหรับ Check-out
+    }
 
     let currentProfile = null;
     let currentLat = null;
     let currentLng = null;
     let currentDistance = null;
 
-    // สูตรคำนวณระยะห่างระหว่างพิกัด 2 จุด (Haversine formula)
+    // สูตรคำนวณระยะห่าง (Haversine) หน่วยเป็นเมตร
     function calcDistance(lat1, lon1, lat2, lon2) {
-      const R = 6371e3; // เมตร
+      const R = 6371e3;
       const φ1 = lat1 * Math.PI / 180;
       const φ2 = lat2 * Math.PI / 180;
       const Δφ = (lat2 - lat1) * Math.PI / 180;
       const Δλ = (lon2 - lon1) * Math.PI / 180;
-      const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
-                Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ/2) * Math.sin(Δλ/2);
-      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+      const a = Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
+                Math.cos(φ1) * Math.cos(φ2) *
+                Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
       return Math.round(R * c);
     }
 
     async function main() {
-      await liff.init({ liffId: LIFF_ID });
-      if (!liff.isLoggedIn()) {
-        liff.login();
-        return;
+      try {
+        await liff.init({ liffId: LIFF_ID });
+        if (!liff.isLoggedIn()) {
+          liff.login({ redirectUri: window.location.href });
+          return;
+        }
+        currentProfile = await liff.getProfile();
+        document.getElementById("userDisplay").textContent = "ผู้ใช้: " + currentProfile.displayName;
+        getGPS();
+      } catch (err) {
+        console.error("LIFF Init Error:", err);
+        document.getElementById("userDisplay").textContent = "ไม่สามารถเชื่อมต่อ LINE LIFF ได้";
       }
-      currentProfile = await liff.getProfile();
-      document.getElementById("userDisplay").textContent = "ผู้ใช้: " + currentProfile.displayName;
-      getGPS();
     }
 
     function getGPS() {
+      document.getElementById("coordsText").textContent = "กำลังค้นหาตำแหน่ง GPS...";
+      document.getElementById("distanceText").textContent = "-";
+      document.getElementById("rangeStatus").innerHTML = "";
+      btnRetry.style.display = "none";
+      btnSubmit.disabled = true;
+
       if (!navigator.geolocation) {
         document.getElementById("coordsText").textContent = "อุปกรณ์ไม่รองรับ GPS";
         return;
       }
+
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           currentLat = pos.coords.latitude.toFixed(6);
@@ -81,35 +170,37 @@
           document.getElementById("distanceText").textContent = `${currentDistance} เมตร`;
 
           const statusEl = document.getElementById("rangeStatus");
-          const btn = document.getElementById("btnCheckIn");
 
           if (MAX_DISTANCE_METERS === 0 || currentDistance <= MAX_DISTANCE_METERS) {
             statusEl.innerHTML = '<span class="status-ok">✓ อยู่ในพื้นที่ที่กำหนด</span>';
-            btn.disabled = false;
+            btnSubmit.disabled = false;
           } else {
             statusEl.innerHTML = `<span class="status-err">✗ อยู่นอกพื้นที่ (เกิน ${MAX_DISTANCE_METERS} ม.)</span>`;
-            btn.disabled = true; // ล็อกปุ่มถ้านอกพื้นที่
+            btnSubmit.disabled = true;
+            btnRetry.style.display = "block";
           }
         },
         (err) => {
-          document.getElementById("coordsText").textContent = "กรุณาเปิดอนุญาตเข้าถึงตำแหน่ง (Location)";
-          console.error(err);
+          console.error("GPS Error:", err);
+          document.getElementById("coordsText").textContent = "กรุณาอนุญาตการเข้าถึงตำแหน่ง (Location)";
+          btnRetry.style.display = "block";
         },
-        { enableHighAccuracy: true, timeout: 10000 }
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
       );
     }
 
-    document.getElementById("btnCheckIn").addEventListener("click", async () => {
-      const btn = document.getElementById("btnCheckIn");
-      btn.disabled = true;
-      btn.textContent = "กำลังบันทึก...";
+    btnRetry.addEventListener("click", getGPS);
+
+    btnSubmit.addEventListener("click", async () => {
+      btnSubmit.disabled = true;
+      btnSubmit.textContent = "กำลังบันทึก...";
 
       try {
         const res = await fetch(GAS_URL, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({
-            action: "checkin_gps",
+            action: currentAction,
             userId: currentProfile.userId,
             displayName: currentProfile.displayName,
             lat: currentLat,
@@ -117,29 +208,36 @@
             distance: currentDistance
           })
         });
+
         const result = await res.json();
 
         if (result.status === "success") {
           if (liff.isInClient()) {
-            await liff.sendMessages([
-              {
-                type: "text",
-                text: `Check-in พิกัด: ${currentLat},${currentLng} (${result.time})`
-              }
-            ]);
+            try {
+              await liff.sendMessages([
+                {
+                  type: "text",
+                  text: `${actionLabel} พิกัด: ${currentLat},${currentLng} (${result.time})`
+                }
+              ]);
+            } catch (msgErr) {
+              console.error("Send message error:", msgErr);
+              alert("บันทึกสำเร็จแล้ว แต่ส่งข้อความเข้าแชทไม่สำเร็จ: " + msgErr.message);
+            }
             liff.closeWindow();
           } else {
             alert(result.message);
           }
         } else {
           alert("ผิดพลาด: " + result.message);
-          btn.disabled = false;
-          btn.textContent = "ยืนยัน Check-in";
+          btnSubmit.disabled = false;
+          btnSubmit.textContent = "ยืนยัน " + actionLabel;
         }
       } catch (err) {
-        alert("เชื่อมต่อเซิร์ฟเวอร์ไม่ได้");
-        btn.disabled = false;
-        btn.textContent = "ยืนยัน Check-in";
+        console.error("Submit error:", err);
+        alert("ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่อีกครั้ง");
+        btnSubmit.disabled = false;
+        btnSubmit.textContent = "ยืนยัน " + actionLabel;
       }
     });
 
