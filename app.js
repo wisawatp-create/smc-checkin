@@ -2,152 +2,158 @@
 const LIFF_ID = "2013277405-LJzfWTAr";
 const GAS_URL = "https://script.google.com/macros/s/AKfycbwE1w9Njv8UlAnpz_WpgPdrudzxhmdI3wPSOZkPckQc5PsXe3CHuQLyxsa6Lvc7ph64mg/exec";
 
-let currentUser = null;
-let staffData = [];
+// =========================================================
+// ตั้งค่าหลัก (เปลี่ยนให้ตรงกับของจริง)
+// =========================================================
 
-// เริ่มต้นการทำงานเมื่อเปิดหน้าเว็บ
+let currentProfile = null;
+let allStaffData = [];
+
+const form = document.getElementById('smc-register-form');
+const groupSelect = document.getElementById('department');
+const nameSelect = document.getElementById('full-name');
+const submitBtn = document.getElementById('submit-btn');
+const submitBtnText = document.getElementById('submit-btn-text');
+const errorMsg = document.getElementById('form-error-msg');
+const successBanner = document.getElementById('register-success-banner');
+const successDetail = document.getElementById('register-success-detail');
+
+const dupBackdrop = document.getElementById('duplicate-modal-backdrop');
+const dupDescEl = document.getElementById('dup-modal-desc');
+const dupGroupEl = document.getElementById('dup-modal-group');
+const closeDupBtn = document.getElementById('close-dup-modal-btn');
+const confirmDupBtn = document.getElementById('confirm-dup-modal-btn');
+const dismissDupBtn = document.getElementById('dismiss-dup-modal-btn');
+
+// เปิด Modal แจ้งเตือนลงทะเบียนซ้ำ
+function openDuplicateModal(message, groupText) {
+  dupDescEl.textContent = message;
+  dupGroupEl.textContent = groupText || '-';
+  dupBackdrop.hidden = false;
+}
+
+// ปิด Modal และปิดหน้าต่าง LIFF เมื่อเปิดอยู่ในแอป LINE
+function closeModalAndExitIfInClient() {
+  dupBackdrop.hidden = true;
+  if (typeof liff !== 'undefined' && liff.isInClient()) {
+    liff.closeWindow();
+  }
+}
+
+closeDupBtn.addEventListener('click', closeModalAndExitIfInClient);
+confirmDupBtn.addEventListener('click', closeModalAndExitIfInClient);
+
+dismissDupBtn.addEventListener('click', function () {
+  dupBackdrop.hidden = true;
+  nameSelect.selectedIndex = 0;
+  nameSelect.focus();
+});
+
+// กรองรายชื่อใน Dropdown ตามกลุ่มที่เลือก
+groupSelect.addEventListener('change', function () {
+  const selectedGroup = groupSelect.value;
+  nameSelect.innerHTML = '<option value="" disabled selected>เลือกรายชื่อพนักงาน</option>';
+  const filtered = allStaffData.filter(item => item.group === selectedGroup);
+  filtered.forEach(item => {
+    const opt = document.createElement('option');
+    opt.value = item.name;
+    opt.textContent = item.name;
+    nameSelect.appendChild(opt);
+  });
+  nameSelect.disabled = false;
+});
+
+// โหลดรายชื่อทั้งหมดจากแท็บ StaffList
+async function loadStaffList() {
+  try {
+    const res = await fetch(`${GAS_URL}?t=${Date.now()}`);
+    const result = await res.json();
+    if (result.status === "success" && Array.isArray(result.data)) {
+      allStaffData = result.data;
+      const uniqueGroups = [...new Set(allStaffData.map(item => item.group))];
+
+      groupSelect.innerHTML = '<option value="" disabled selected>เลือกกลุ่มที่สังกัด</option>';
+      uniqueGroups.forEach(group => {
+        const opt = document.createElement('option');
+        opt.value = group;
+        opt.textContent = group;
+        groupSelect.appendChild(opt);
+      });
+      groupSelect.disabled = false;
+      nameSelect.innerHTML = '<option value="" disabled selected>กรุณาเลือกกลุ่มก่อน</option>';
+      submitBtn.disabled = false;
+    } else {
+      throw new Error(result.message || "ไม่สามารถโหลดรายชื่อได้");
+    }
+  } catch (err) {
+    console.error("Load staff error:", err);
+    groupSelect.innerHTML = '<option value="" disabled selected>โหลดข้อมูลไม่สำเร็จ</option>';
+    errorMsg.textContent = "ไม่สามารถดึงรายชื่อจากระบบได้ กรุณาปิดแล้วเปิดใหม่อีกครั้ง";
+    errorMsg.hidden = false;
+  }
+}
+
+// เริ่มต้นการทำงานของ LINE LIFF
 async function main() {
   try {
     await liff.init({ liffId: LIFF_ID });
-
     if (!liff.isLoggedIn()) {
-      liff.login();
+      liff.login({ redirectUri: window.location.href });
       return;
     }
-
-    currentUser = await liff.getProfile();
-    document.getElementById("user-name").innerText = `สวัสดีคุณ ${currentUser.displayName}`;
-
-    // อ่านค่าจาก URL Parameter (?page=register / checkin / checkout)
-    const urlParams = new URLSearchParams(window.location.search);
-    const page = urlParams.get("page") || "register";
-
-    await renderPage(page);
-
-    document.getElementById("loading").style.display = "none";
-    document.getElementById("app").style.display = "block";
-  } catch (err) {
-    console.error(err);
-    document.getElementById("loading").innerHTML = `<p class="error-text">เกิดข้อผิดพลาด: ${err.message}</p>`;
-  }
-}
-
-// แสดงเนื้อหาตามหน้าที่กดมาจาก Rich Menu
-async function renderPage(page) {
-  const titleEl = document.getElementById("page-title");
-  const contentEl = document.getElementById("content");
-
-  if (page === "register") {
-    titleEl.innerText = "ลงทะเบียนใช้งาน";
-    contentEl.innerHTML = `<p style="text-align:center; color:#666;">กำลังโหลดรายชื่อบุคลากร...</p>`;
-
-    try {
-      const response = await fetch(GAS_URL);
-      const result = await response.json();
-
-      if (result.status !== "success") {
-        throw new Error(result.message);
-      }
-
-      staffData = result.data;
-      const groups = ["เภสัชกร", "จพ.เภสัชกรรม", "เจ้าหน้าที่สนับสนุน"];
-
-      contentEl.innerHTML = `
-        <label for="group">กลุ่มงาน / ตำแหน่ง</label>
-        <select id="group" onchange="updateNameOptions()" required>
-          <option value="">-- เลือกกลุ่ม --</option>
-          ${groups.map(g => `<option value="${g}">${g}</option>`).join("")}
-        </select>
-
-        <label for="staffName">ชื่อ - นามสกุล</label>
-        <select id="staffName" disabled required>
-          <option value="">-- กรุณาเลือกกลุ่มก่อน --</option>
-        </select>
-
-        <button id="submit-btn" onclick="sendData('register')">ยืนยันลงทะเบียน</button>
-      `;
-    } catch (err) {
-      contentEl.innerHTML = `<p class="error-text">โหลดรายชื่อไม่สำเร็จ: ${err.message}</p>`;
+    currentProfile = await liff.getProfile();
+    document.getElementById('line-status-text').textContent = 'เชื่อมต่อบัญชี LINE แล้ว';
+    document.getElementById('line-display-name').textContent = currentProfile.displayName;
+    if (currentProfile.pictureUrl) {
+      document.getElementById('line-avatar').src = currentProfile.pictureUrl;
     }
-
-  } else if (page === "checkin") {
-    titleEl.innerText = "Check-in (เข้างาน)";
-    contentEl.innerHTML = `
-      <button id="submit-btn" onclick="sendData('checkin')">กดยืนยัน Check-in</button>
-    `;
-
-  } else if (page === "checkout") {
-    titleEl.innerText = "Check-out (ออกงาน)";
-    contentEl.innerHTML = `
-      <button id="submit-btn" class="btn-checkout" onclick="sendData('checkout')">กดยืนยัน Check-out</button>
-    `;
+    await loadStaffList();
+  } catch (err) {
+    console.error("LIFF Init Error:", err);
+    document.getElementById('line-status-text').textContent = 'เชื่อมต่อ LINE ไม่สำเร็จ';
   }
 }
 
-// กรองรายชื่อให้ตรงกับกลุ่มที่เลือก
-function updateNameOptions() {
-  const selectedGroup = document.getElementById("group").value;
-  const nameSelect = document.getElementById("staffName");
+// ส่งข้อมูลลงทะเบียนไป Google Apps Script
+form.addEventListener('submit', async function (e) {
+  e.preventDefault();
+  const selectedGroup = groupSelect.value;
+  const selectedName = nameSelect.value;
 
-  if (!selectedGroup) {
-    nameSelect.innerHTML = `<option value="">-- กรุณาเลือกกลุ่มก่อน --</option>`;
-    nameSelect.disabled = true;
+  if (!selectedGroup || !selectedName) {
+    errorMsg.textContent = 'กรุณาเลือกรายชื่อพนักงานและกลุ่มที่สังกัดให้ครบถ้วน';
+    errorMsg.hidden = false;
+    successBanner.hidden = true;
     return;
   }
 
-  const filteredStaff = staffData.filter(item => item.group === selectedGroup);
-
-  if (filteredStaff.length === 0) {
-    nameSelect.innerHTML = `<option value="">-- ไม่พบรายชื่อในกลุ่มนี้ --</option>`;
-    nameSelect.disabled = true;
-    return;
-  }
-
-  nameSelect.innerHTML = `<option value="">-- เลือกชื่อ-นามสกุล --</option>` +
-    filteredStaff.map(person => `<option value="${person.name}">${person.name}</option>`).join("");
-
-  nameSelect.disabled = false;
-}
-
-// ส่งข้อมูลไปยัง Google Apps Script
-async function sendData(actionType) {
-  const btn = document.getElementById("submit-btn");
+  errorMsg.hidden = true;
+  submitBtn.disabled = true;
+  const originalText = submitBtnText.textContent;
+  submitBtnText.textContent = 'กำลังบันทึกข้อมูล...';
 
   const payload = {
-    userId: currentUser.userId,
-    displayName: currentUser.displayName,
-    action: actionType
+    action: "register",
+    userId: currentProfile ? currentProfile.userId : "",
+    displayName: currentProfile ? currentProfile.displayName : "",
+    group: selectedGroup,
+    name: selectedName
   };
-
-  if (actionType === "register") {
-    const group = document.getElementById("group").value;
-    const name = document.getElementById("staffName").value;
-
-    if (!group || !name) {
-      alert("กรุณาเลือกกลุ่มและชื่อ-นามสกุลให้ครบถ้วน");
-      return;
-    }
-
-    payload.group = group;
-    payload.name = name;
-  }
-
-  btn.disabled = true;
-  const originalText = btn.innerText;
-  btn.innerText = "กำลังบันทึกข้อมูล...";
 
   try {
     const response = await fetch(GAS_URL, {
       method: "POST",
-      headers: {
-        "Content-Type": "text/plain;charset=utf-8"
-      },
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify(payload)
     });
 
     const result = await response.json();
 
     if (result.status === "success") {
+      successDetail.textContent = 'ลงทะเบียน ' + selectedName + ' (' + selectedGroup + ') เรียบร้อยแล้ว';
+      successBanner.hidden = false;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
       if (liff.isInClient()) {
         try {
           await liff.sendMessages([
@@ -165,22 +171,18 @@ async function sendData(actionType) {
         alert("ลงทะเบียนเรียบร้อยแล้ว กรุณากลับไปที่ห้องแชท LINE");
       }
     } else {
-      alert("เกิดข้อผิดพลาด: " + result.message);
-
-      // ปิดหน้าต่างอัตโนมัติเมื่อเปิดอยู่ในแอป LINE และเป็นข้อความแจ้งเตือนว่าเคยลงทะเบียนแล้ว/ชื่อซ้ำ
-      if (
-        liff.isInClient() && (msg.includes("เคย") || msg.includes("ซ้ำ") || msg.includes("ถูกใช้")
-      ) {
-        liff.closeWindow();
-      }
+      const msg = String(result.message || "เกิดข้อผิดพลาดในการลงทะเบียน");
+      successBanner.hidden = true;
+      openDuplicateModal(msg, selectedGroup);
     }
   } catch (error) {
-    console.error("Error:", error);
-    alert("ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่อีกครั้ง");
+    console.error("Submit Error:", error);
+    errorMsg.textContent = "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่อีกครั้ง";
+    errorMsg.hidden = false;
   } finally {
-    btn.disabled = false;
-    btn.innerText = originalText;
+    submitBtn.disabled = false;
+    submitBtnText.textContent = originalText;
   }
-}
+});
 
 main();
