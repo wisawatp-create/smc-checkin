@@ -459,9 +459,23 @@
         const res = await fetch(`${GAS_URL}?action=getUser&userId=${encodeURIComponent(currentProfile.userId)}&t=${Date.now()}`);
         const userRes = await res.json();
 
-        if (userRes.status === 'success') {
+       if (userRes.status === 'success') {
           staffNameEl.textContent = userRes.name;
           staffMetaEl.textContent = `${userRes.group} • LINE: ${currentProfile.displayName}`;
+
+          // ✅ แสดงเวลาเข้า-ออกเวรวันนี้ที่ดึงมาจากแท็บ Logs
+          if (userRes.todayCheckin) {
+            todayCheckinEl.textContent = userRes.todayCheckin;
+            statusText.textContent = 'กำลังปฏิบัติเวร';
+            statusPill.classList.remove('bg-light-surface-container-high', 'text-light-on-surface-variant');
+            statusPill.classList.add('bg-light-surface-variant', 'text-light-primary');
+          }
+          if (userRes.todayCheckout) {
+            todayCheckoutEl.textContent = userRes.todayCheckout;
+            statusText.textContent = 'ออกเวรแล้ว';
+            statusPill.classList.remove('bg-light-surface-variant', 'text-light-primary');
+            statusPill.classList.add('bg-light-surface-container-high', 'text-light-on-surface');
+          }
         } else {
           staffNameEl.textContent = currentProfile.displayName;
           staffMetaEl.textContent = 'ยังไม่ได้ลงทะเบียน กรุณาลงทะเบียนก่อนใช้งาน';
