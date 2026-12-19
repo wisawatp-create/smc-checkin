@@ -209,11 +209,31 @@
         <p class="font-label text-label-sm text-light-on-surface-variant text-pretty">
           การพัฒนาโปรแกรม โดยกลุ่มงานเภสัชกรรม โรงพยาบาลชัยนาทนเรนทร © 2569
         </p>
-      </footer>
+      </footer>     
 
     </main>
   </div>
+ <!-- Success Attendance Modal (hidden by default) -->
+  <div id="success-modal-backdrop" hidden class="fixed inset-0 z-50 bg-light-on-surface/50 flex items-center justify-center px-page-margin">
+    <section role="dialog" aria-modal="true" aria-labelledby="success-modal-title" aria-describedby="success-modal-desc" class="w-full max-w-[340px] rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col items-center text-center gap-gutter-md">
+      <div class="w-14 h-14 rounded-full bg-light-surface-variant text-light-primary flex items-center justify-center">
+        <span class="material-symbols-outlined text-[32px]" aria-hidden="true" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+      </div>
 
+      <div class="flex flex-col gap-gutter-xs">
+        <h2 id="success-modal-title" class="font-headline text-headline-md text-light-on-surface">
+          บันทึกเวลาเข้าเรียบร้อยแล้ว
+        </h2>
+        <p id="success-modal-desc" class="font-body text-body-md text-light-on-surface-variant">
+          เวลาที่บันทึก: <strong id="success-modal-time" class="font-mono text-light-on-surface">--:--:--</strong>
+        </p>
+      </div>
+
+      <button id="btn-confirm-close" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change hover:bg-light-primary-container">
+        <span>ตกลง</span>
+      </button>
+    </section>
+  </div>
   <script>
     // =========================================================
     // ตั้งค่าหลัก
@@ -252,6 +272,21 @@
     const feedbackIcon = document.getElementById('feedback-icon');
     const feedbackTitle = document.getElementById('feedback-title');
     const feedbackDetail = document.getElementById('feedback-detail');
+
+    // Modal แจ้งเตือนบันทึกเวลาสำเร็จ
+    const successModalBackdrop = document.getElementById('success-modal-backdrop');
+    const successModalTitle = document.getElementById('success-modal-title');
+    const successModalTime = document.getElementById('success-modal-time');
+    const btnConfirmClose = document.getElementById('btn-confirm-close');
+
+    // เมื่อกดปุ่ม "ตกลง" ใน Modal ค่อยปิดหน้าต่างกลับไปแชท LINE
+    btnConfirmClose.addEventListener('click', () => {
+      successModalBackdrop.hidden = true;
+      if (typeof liff !== 'undefined' && liff.isInClient()) {
+        liff.closeWindow();
+      }
+    });
+    
 
     let currentProfile = null;
     let currentLat = null;
@@ -400,31 +435,39 @@
         const result = await res.json();
 
         if (result.status === 'success') {
+          const savedTime = result.time || clockEl.textContent;
+
           if (isCheckOut) {
-            todayCheckoutEl.textContent = result.time || clockEl.textContent;
+            todayCheckoutEl.textContent = savedTime;
             statusText.textContent = 'ออกเวรแล้ว';
-            showFeedback('success', 'เช็คเอาท์ออกเวรสำเร็จ', `บันทึกเวลาออกเวร ณ เวลา ${result.time} เรียบร้อยแล้ว`);
+            successModalTitle.textContent = 'บันทึกเวลาออกเรียบร้อยแล้ว';
+            showFeedback('success', 'เช็คเอาท์ออกเวรสำเร็จ', `บันทึกเวลาออกเวร ณ เวลา ${savedTime} เรียบร้อยแล้ว`);
           } else {
-            todayCheckinEl.textContent = result.time || clockEl.textContent;
+            todayCheckinEl.textContent = savedTime;
             statusText.textContent = 'กำลังปฏิบัติเวร';
             statusPill.classList.remove('bg-light-surface-container-high', 'text-light-on-surface-variant');
             statusPill.classList.add('bg-light-surface-variant', 'text-light-primary');
-            showFeedback('success', 'เช็คอินเข้าเวรสำเร็จ', `บันทึกเวลาเข้าเวร ณ เวลา ${result.time} เรียบร้อยแล้ว`);
+            successModalTitle.textContent = 'บันทึกเวลาเข้าเรียบร้อยแล้ว';
+            showFeedback('success', 'เช็คอินเข้าเวรสำเร็จ', `บันทึกเวลาเข้าเวร ณ เวลา ${savedTime} เรียบร้อยแล้ว`);
           }
 
+          // ส่งข้อความเข้าแชท LINE (ยังไม่ปิดหน้าต่าง)
           if (liff.isInClient()) {
             try {
               await liff.sendMessages([
                 {
                   type: 'text',
-                  text: `${actionLabel} พิกัด: ${currentLat},${currentLng} (${result.time})`
+                  text: `${actionLabel} พิกัด: ${currentLat},${currentLng} (${savedTime})`
                 }
               ]);
             } catch (msgErr) {
               console.error('Send message error:', msgErr);
             }
-            liff.closeWindow();
           }
+
+          // แสดง Modal รอให้ผู้ใช้กด "ตกลง" ค่อยปิดหน้าต่าง
+          successModalTime.textContent = savedTime;
+          successModalBackdrop.hidden = false;
         } else {
           showFeedback('error', 'ไม่สามารถบันทึกเวลาได้', result.message || 'เกิดข้อผิดพลาดในการบันทึกข้อมูล');
           setButtonsDisabled(false);
