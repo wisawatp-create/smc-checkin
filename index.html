@@ -3,116 +3,237 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ระบบลงเวลาปฏิบัติงาน</title>
-  <!-- เรียกใช้ LINE LIFF SDK -->
-  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <title>ลงทะเบียนพนักงาน — SMC Time &amp; Attendance</title>
+  <!-- LINE LIFF SDK -->
+  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    globalThis.tailwind = globalThis.tailwind || {};
+    globalThis.tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'accent': '#D97706',
+            'success': '#0F5238',
+            'warning': '#B56100',
+            'light-primary': '#0F5238',
+            'light-on-primary': '#FFFFFF',
+            'light-primary-container': '#2D6A4F',
+            'light-on-primary-container': '#A8E7C5',
+            'light-error': '#BA1A1A',
+            'light-on-error': '#FFFFFF',
+            'light-error-container': '#FFDAD6',
+            'light-on-error-container': '#93000A',
+            'light-background': '#F8FAF6',
+            'light-on-background': '#191C1A',
+            'light-surface': '#F8FAF6',
+            'light-surface-container-lowest': '#FFFFFF',
+            'light-surface-container-low': '#F2F4F0',
+            'light-surface-container': '#ECEEEA',
+            'light-on-surface': '#191C1A',
+            'light-surface-variant': '#DBE5DD',
+            'light-on-surface-variant': '#404943',
+            'light-outline': '#707973',
+            'light-outline-variant': '#BFC9C1',
+          },
+          borderRadius: {
+            'sm': '4px',
+            'DEFAULT': '8px',
+            'md': '8px',
+            'lg': '12px',
+            'xl': '16px',
+            'full': '9999px',
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'gutter-xl': '32px',
+            'page-margin': '20px',
+          },
+          fontFamily: {
+            'display': ['"Prompt"', 'sans-serif'],
+            'headline': ['"Prompt"', 'sans-serif'],
+            'title': ['"Prompt"', 'sans-serif'],
+            'body': ['"Noto Sans Thai"', 'sans-serif'],
+            'label': ['"Noto Sans Thai"', 'sans-serif'],
+          },
+          fontSize: {
+            'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.2px', fontWeight: '700' }],
+            'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+            'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+            'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+            'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+            'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+            'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+          },
+          transitionDuration: {
+            'state-change': '120ms',
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
   <style>
-    * {
-      box-sizing: border-box;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
     }
-    body {
-      margin: 0;
-      padding: 20px;
-      background-color: #f4f6f8;
-      color: #333;
-      display: flex;
-      justify-content: center;
-      align-items: flex-start;
-      min-height: 100vh;
-    }
-    .card {
-      background: #ffffff;
-      width: 100%;
-      max-width: 420px;
-      padding: 24px;
-      border-radius: 14px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-    }
-    h2 {
-      margin: 0 0 8px 0;
-      color: #06c755;
-      font-size: 1.4rem;
-      text-align: center;
-    }
-    #user-name {
-      text-align: center;
-      color: #666;
-      font-size: 0.95rem;
-      margin: 0 0 20px 0;
-    }
-    #loading {
-      text-align: center;
-      padding: 40px 20px;
-      color: #555;
-      font-size: 1rem;
-    }
-    label {
-      font-weight: 600;
-      font-size: 0.9rem;
-      color: #444;
-      display: block;
-      margin-bottom: 6px;
-    }
-    select {
-      width: 100%;
-      padding: 12px;
-      font-size: 1rem;
-      border: 1px solid #d1d5db;
-      border-radius: 8px;
-      background-color: #fff;
-      margin-bottom: 16px;
-    }
-    select:disabled {
-      background-color: #f3f4f6;
-      color: #9ca3af;
-    }
-    button {
-      width: 100%;
-      padding: 14px;
-      font-size: 1.05rem;
-      font-weight: 600;
-      color: #fff;
-      background-color: #06c755;
-      border: none;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: background-color 0.2s;
-    }
-    button:hover {
-      background-color: #05a847;
-    }
-    button:disabled {
-      background-color: #a3d9b8;
-      cursor: not-allowed;
-    }
-    .btn-checkout {
-      background-color: #ef4444;
-    }
-    .btn-checkout:hover {
-      background-color: #dc2626;
-    }
-    .btn-checkout:disabled {
-      background-color: #fca5a5;
-    }
-    .error-text {
-      color: #ef4444;
-      text-align: center;
-      font-size: 0.95rem;
-    }
+    [hidden] { display: none !important; }
   </style>
 </head>
-<body>
-  <div class="card">
-    <div id="loading">กำลังโหลดข้อมูล...</div>
-    <div id="app" style="display: none;">
-      <h2 id="page-title"></h2>
-      <p id="user-name"></p>
-      <div id="content"></div>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen w-full max-w-[440px] mx-auto flex flex-col bg-light-surface">
+
+    <!-- Top Branded Header Band -->
+    <header class="bg-light-surface-container-low border-b border-light-outline-variant px-page-margin pt-gutter-lg pb-gutter-md flex flex-col gap-gutter-sm">
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+          <div class="w-9 h-9 rounded bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">schedule</span>
+          </div>
+          <div class="flex flex-col">
+            <span class="font-label text-label-lg text-light-on-surface">SMC Time &amp; Attendance</span>
+            <span class="font-label text-label-sm text-light-on-surface-variant">ระบบลงเวลา เข้า–ออก เวร</span>
+          </div>
+        </div>
+        <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-surface-variant text-light-on-surface-variant font-label text-label-sm">
+          ขั้นตอนลงทะเบียน
+        </span>
+      </div>
+
+      <div class="flex flex-col gap-gutter-xs pt-gutter-xs">
+        <h1 class="font-display text-display-lg-mobile text-light-on-surface text-balance">ลงทะเบียนพนักงาน</h1>
+        <p class="font-body text-body-md text-light-on-surface-variant text-pretty">สร้างบัญชีเจ้าหน้าที่เพื่อใช้ลงเวลาเข้า–ออกเวรประจำวัน</p>
+      </div>
+    </header>
+
+    <!-- Main Registration Form Card -->
+    <main class="flex-1 px-page-margin py-gutter-lg flex flex-col gap-gutter-lg">
+
+      <!-- Success Feedback Banner (hidden by default) -->
+      <section id="register-success-banner" hidden aria-live="polite" class="rounded-lg border border-light-primary bg-light-surface-variant p-gutter-md flex items-start gap-gutter-sm">
+        <span class="material-symbols-outlined text-[22px] text-light-primary shrink-0 mt-0.5" aria-hidden="true">check_circle</span>
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 class="font-title text-title-md text-light-on-surface">ลงทะเบียนสำเร็จ</h2>
+          <p id="register-success-detail" class="font-body text-body-md text-light-on-surface-variant">
+            บัญชีพนักงานของคุณพร้อมใช้งานแล้ว สามารถเข้าสู่ระบบเพื่อเช็คอินเข้าเวรได้ทันที
+          </p>
+        </div>
+      </section>
+
+      <!-- LINE Connected Profile Card -->
+      <section aria-label="ข้อมูลบัญชี LINE" class="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-md flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md min-w-0">
+          <img id="line-avatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='%23DBE5DD'%3E%3Crect width='48' height='48'/%3E%3C/svg%3E" alt="รูปโปรไฟล์ LINE" class="w-12 h-12 rounded-full object-cover border border-light-outline-variant shrink-0 bg-light-surface-variant">
+          <div class="flex flex-col gap-gutter-xs min-w-0">
+            <span id="line-status-text" class="font-label text-label-sm text-light-on-surface-variant">กำลังเชื่อมต่อบัญชี LINE...</span>
+            <span id="line-display-name" class="font-title text-title-md text-light-on-surface truncate">-</span>
+          </div>
+        </div>
+        <span id="line-badge" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-surface-variant text-light-primary font-label text-label-sm shrink-0">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+          <span>LINE</span>
+        </span>
+      </section>
+
+      <!-- Registration Form -->
+      <article class="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">
+        <form id="smc-register-form" class="flex flex-col gap-gutter-md" novalidate>
+
+          <!-- 1. Group (Dropdown) -->
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-light-on-surface">กลุ่ม</span>
+            <select id="department" name="department" required disabled class="w-full min-h-[48px] px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary transition-colors duration-state-change disabled:opacity-60">
+              <option value="" disabled selected>กำลังโหลดกลุ่มงาน...</option>
+            </select>
+          </label>
+
+          <!-- 2. Full Name (Dropdown) -->
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-light-on-surface">ชื่อ – นามสกุล</span>
+            <select id="full-name" name="fullName" required disabled class="w-full min-h-[48px] px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary transition-colors duration-state-change disabled:opacity-60">
+              <option value="" disabled selected>กำลังโหลดรายชื่อพนักงาน...</option>
+            </select>
+          </label>
+
+          <!-- Inline Form Error -->
+          <p id="form-error-msg" role="alert" hidden class="font-label text-label-sm text-light-error bg-light-error-container px-gutter-md py-gutter-sm rounded">
+            กรุณาเลือกรายชื่อพนักงานและกลุ่มที่สังกัดให้ครบถ้วน
+          </p>
+
+          <!-- Primary Submit CTA -->
+          <button id="submit-btn" type="submit" disabled class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">how_to_reg</span>
+            <span id="submit-btn-text">ยืนยันการลงทะเบียน</span>
+          </button>
+
+        </form>
+      </article>
+
+      <!-- Footer Credit -->
+      <footer class="pt-gutter-sm pb-gutter-md text-center">
+        <p class="font-label text-label-sm text-light-on-surface-variant text-pretty">
+          การพัฒนาโปรแกรม โดยกลุ่มงานเภสัชกรรม โรงพยาบาลชัยนาทนเรนทร © 2569
+        </p>
+      </footer>
+
+    </main>
+
+    <!-- Duplicate Registration Alert Modal -->
+    <div id="duplicate-modal-backdrop" hidden class="fixed inset-0 z-50 bg-light-on-surface/50 flex items-center justify-center px-page-margin">
+      <section role="dialog" aria-modal="true" aria-labelledby="dup-modal-title" aria-describedby="dup-modal-desc" class="w-full max-w-[350px] rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">
+        <header class="flex items-start justify-between gap-gutter-sm">
+          <div class="w-11 h-11 rounded bg-light-error-container text-light-on-error-container flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">warning</span>
+          </div>
+          <button id="close-dup-modal-btn" type="button" aria-label="ปิดหน้าต่างแจ้งเตือน" class="inline-flex items-center justify-center w-10 h-10 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </header>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 id="dup-modal-title" class="font-headline text-headline-md text-light-on-surface text-balance">
+            พบข้อมูลการลงทะเบียนซ้ำ
+          </h2>
+          <p id="dup-modal-desc" class="font-body text-body-md text-light-on-surface-variant text-pretty">
+            ไม่สามารถลงทะเบียนซ้ำได้
+          </p>
+        </div>
+
+        <div class="rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-sm flex items-center justify-between gap-gutter-sm">
+          <span class="font-label text-label-sm text-light-on-surface-variant">กลุ่มที่สังกัด</span>
+          <span id="dup-modal-group" class="font-label text-label-md text-light-on-surface">-</span>
+        </div>
+
+        <footer class="flex flex-col gap-gutter-sm pt-gutter-xs">
+          <button id="confirm-dup-modal-btn" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check</span>
+            <span>ตกลงและปิดหน้าต่าง</span>
+          </button>
+
+          <button id="dismiss-dup-modal-btn" type="button" class="w-full inline-flex items-center justify-center min-h-[48px] px-gutter-lg py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg transition-colors duration-state-change hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
+            <span>เลือกรายชื่ออื่น</span>
+          </button>
+        </footer>
+      </section>
     </div>
   </div>
 
-  <!-- เชื่อมต่อไฟล์ app.js แบบ Relative Path -->
-  <script src="./app.js"></script>
+  <!-- แยกไฟล์ app.js พร้อม ?v=2 เพื่อล้างแคช -->
+  <script src="app.js?v=2"></script>
 </body>
 </html>
