@@ -3,86 +3,215 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>บันทึกเวลาเข้า-ออกงาน (GPS)</title>
+  <title>เช็คอิน–เช็คเอาท์เข้าเวร — SMC Time &amp; Attendance</title>
+  <!-- LINE LIFF SDK -->
   <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    globalThis.tailwind = globalThis.tailwind || {};
+    globalThis.tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'accent': '#D97706',
+            'success': '#0F5238',
+            'warning': '#B56100',
+            'light-primary': '#0F5238',
+            'light-on-primary': '#FFFFFF',
+            'light-primary-container': '#2D6A4F',
+            'light-on-primary-container': '#A8E7C5',
+            'light-secondary': '#904D00',
+            'light-on-secondary': '#FFFFFF',
+            'light-error': '#BA1A1A',
+            'light-on-error': '#FFFFFF',
+            'light-error-container': '#FFDAD6',
+            'light-on-error-container': '#93000A',
+            'light-background': '#F8FAF6',
+            'light-on-background': '#191C1A',
+            'light-surface': '#F8FAF6',
+            'light-surface-container-lowest': '#FFFFFF',
+            'light-surface-container-low': '#F2F4F0',
+            'light-surface-container': '#ECEEEA',
+            'light-surface-container-high': '#E7E9E5',
+            'light-on-surface': '#191C1A',
+            'light-surface-variant': '#DBE5DD',
+            'light-on-surface-variant': '#404943',
+            'light-outline': '#707973',
+            'light-outline-variant': '#BFC9C1',
+          },
+          borderRadius: {
+            'sm': '4px',
+            'DEFAULT': '8px',
+            'md': '8px',
+            'lg': '12px',
+            'xl': '16px',
+            'full': '9999px',
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'gutter-xl': '32px',
+            'page-margin': '20px',
+          },
+          fontFamily: {
+            'display': ['"Prompt"', 'sans-serif'],
+            'headline': ['"Prompt"', 'sans-serif'],
+            'title': ['"Prompt"', 'sans-serif'],
+            'body': ['"Noto Sans Thai"', 'sans-serif'],
+            'label': ['"Noto Sans Thai"', 'sans-serif'],
+            'mono': ['"Red Hat Mono"', 'monospace'],
+          },
+          fontSize: {
+            'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.2px', fontWeight: '700' }],
+            'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+            'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+            'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+            'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+            'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+            'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+          },
+          transitionDuration: {
+            'state-change': '120ms',
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
   <style>
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      padding: 20px;
-      text-align: center;
-      background: #f5f7fa;
-      margin: 0;
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
     }
-    .card {
-      background: #ffffff;
-      padding: 24px 20px;
-      border-radius: 14px;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
-      max-width: 400px;
-      margin: 20px auto;
-    }
-    h2 {
-      margin-top: 0;
-      font-size: 20px;
-      color: #222222;
-    }
-    #userDisplay {
-      font-size: 15px;
-      color: #555555;
-      margin-bottom: 16px;
-    }
-    .info {
-      text-align: left;
-      font-size: 14px;
-      color: #333333;
-      margin: 14px 0;
-      background: #f0f4f8;
-      padding: 12px 14px;
-      border-radius: 10px;
-      line-height: 1.7;
-    }
-    .status-ok { color: #06c755; font-weight: bold; }
-    .status-err { color: #e53935; font-weight: bold; }
-    button {
-      width: 100%;
-      padding: 14px;
-      border: none;
-      border-radius: 10px;
-      font-size: 16px;
-      font-weight: bold;
-      color: #ffffff;
-      background: #1E88E5;
-      cursor: pointer;
-      margin-top: 12px;
-      transition: opacity 0.2s;
-    }
-    button:disabled {
-      background: #b0bec5;
-      cursor: not-allowed;
-    }
-    .btn-retry {
-      background: #607d8b;
-      padding: 10px;
-      font-size: 14px;
-      margin-top: 8px;
-    }
+    [hidden] { display: none !important; }
   </style>
 </head>
-<body>
-  <div class="card">
-    <h2 id="pageTitle">บันทึกเวลาเข้างาน (GPS)</h2>
-    <div id="userDisplay" style="font-size: 14px; color: #333; margin-bottom: 14px; background: #e8f5e9; padding: 10px 14px; border-radius: 10px; text-align: left; line-height: 1.6;">
-      กำลังตรวจสอบข้อมูลผู้ใช้...
-    </div>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen w-full max-w-[440px] mx-auto flex flex-col bg-light-surface">
 
-    <div class="info">
-      <div><strong>พิกัด:</strong> <span id="coordsText">กำลังค้นหาตำแหน่ง GPS...</span></div>
-      <div><strong>ระยะห่าง:</strong> <span id="distanceText">-</span></div>
-      <div id="rangeStatus"></div>
-    </div>
+    <!-- Top Branded Header Band -->
+    <header class="bg-light-surface-container-low border-b border-light-outline-variant px-page-margin pt-gutter-lg pb-gutter-md flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+          <div class="w-9 h-9 rounded bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">schedule</span>
+          </div>
+          <div class="flex flex-col">
+            <span class="font-label text-label-lg text-light-on-surface">SMC Time &amp; Attendance</span>
+            <span class="font-label text-label-sm text-light-on-surface-variant">ระบบลงเวลา เข้า–ออก เวร</span>
+          </div>
+        </div>
+        <span id="shift-status-pill" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-high text-light-on-surface-variant font-label text-label-sm shrink-0">
+          <span id="shift-status-icon" class="material-symbols-outlined text-[14px]" aria-hidden="true">radio_button_unchecked</span>
+          <span id="shift-status-text">ลงเวลาเข้าเวร</span>
+        </span>
+      </div>
 
-    <button id="btnSubmit" disabled>ยืนยัน Check-in</button>
-    <button id="btnRetry" class="btn-retry" style="display: none;">รีเฟรชพิกัด GPS อีกครั้ง</button>
+      <!-- Compact Staff & LINE Profile Row -->
+      <div class="rounded border border-light-outline-variant bg-light-surface-container-lowest p-gutter-sm flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <img id="line-avatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='%23DBE5DD'%3E%3Crect width='40' height='40'/%3E%3C/svg%3E" alt="รูปโปรไฟล์ LINE" class="w-10 h-10 rounded-full object-cover border border-light-outline-variant shrink-0 bg-light-surface-variant">
+          <div class="flex flex-col min-w-0">
+            <span id="staff-name" class="font-label text-label-lg text-light-on-surface truncate">กำลังตรวจสอบข้อมูลผู้ใช้...</span>
+            <span id="staff-meta" class="font-label text-label-sm text-light-on-surface-variant truncate">กรุณารอสักครู่</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Check-in / Check-out Content -->
+    <main class="flex-1 px-page-margin py-gutter-lg flex flex-col gap-gutter-md">
+
+      <!-- Action Feedback Banner (hidden by default) -->
+      <section id="attendance-feedback-banner" hidden aria-live="polite" class="rounded-lg border border-light-primary bg-light-surface-variant p-gutter-md flex items-start gap-gutter-sm">
+        <span id="feedback-icon" class="material-symbols-outlined text-[22px] text-light-primary shrink-0 mt-0.5" aria-hidden="true" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 id="feedback-title" class="font-title text-title-md text-light-on-surface">บันทึกเวลาสำเร็จ</h2>
+          <p id="feedback-detail" class="font-body text-body-md text-light-on-surface-variant">
+            ลงเวลาเรียบร้อยแล้ว
+          </p>
+        </div>
+      </section>
+
+      <!-- Live Clock & Location Card -->
+      <article class="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex flex-col items-center text-center gap-gutter-xs">
+          <span id="thai-date-label" class="font-label text-label-md text-light-on-surface-variant">
+            กำลังโหลดวันที่...
+          </span>
+          <div id="live-clock" class="font-mono text-display-lg-mobile text-light-on-surface tabular-nums">--:--:--</div>
+
+          <!-- GPS Verification Panel -->
+          <div class="w-full rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-sm flex flex-col gap-gutter-xs text-left">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-xs">
+                <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">my_location</span>
+                <span class="font-label text-label-md text-light-on-surface">พิกัด GPS ปัจจุบัน</span>
+              </div>
+              <button id="btn-refresh-gps" type="button" class="inline-flex items-center gap-1 font-label text-label-sm text-light-primary hover:underline">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">refresh</span>
+                <span>อัปเดต</span>
+              </button>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span id="gps-coords" class="font-mono text-mono-md text-light-on-surface tabular-nums">กำลังค้นหาตำแหน่ง...</span>
+              <span id="gps-distance" class="font-label text-label-sm text-light-on-surface-variant">-</span>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span class="font-label text-label-sm text-light-on-surface-variant">จุดเช็คอิน: โรงพยาบาลชัยนาทนเรนทร</span>
+              <span id="gps-range-status" class="font-label text-label-sm"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Check-in & Check-out Action Buttons -->
+        <div class="grid grid-cols-2 gap-gutter-sm pt-gutter-xs">
+          <button id="btn-checkin" type="button" disabled class="w-full inline-flex items-center justify-center gap-gutter-xs min-h-[52px] px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">login</span>
+            <span id="btn-checkin-text">เช็คอินเข้าเวร</span>
+          </button>
+
+          <button id="btn-checkout" type="button" disabled class="w-full inline-flex items-center justify-center gap-gutter-xs min-h-[52px] px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg transition-colors duration-state-change hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">logout</span>
+            <span id="btn-checkout-text">เช็คเอาท์ออกเวร</span>
+          </button>
+        </div>
+
+        <!-- Today's Check-in / Check-out Timestamps -->
+        <div class="grid grid-cols-2 gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+          <div class="rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-sm flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant">เวลาเข้าเวรวันนี้</span>
+            <span id="today-checkin-time" class="font-mono text-mono-md text-light-on-surface tabular-nums">--:--:--</span>
+          </div>
+          <div class="rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-sm flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant">เวลาออกเวรวันนี้</span>
+            <span id="today-checkout-time" class="font-mono text-mono-md text-light-on-surface tabular-nums">--:--:--</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Footer Credit -->
+      <footer class="pt-gutter-xs pb-gutter-md text-center">
+        <p class="font-label text-label-sm text-light-on-surface-variant text-pretty">
+          การพัฒนาโปรแกรม โดยกลุ่มงานเภสัชกรรม โรงพยาบาลชัยนาทนเรนทร © 2569
+        </p>
+      </footer>
+
+    </main>
   </div>
 
   <script>
@@ -97,28 +226,65 @@
     const TARGET_LNG = 100.1252526;
     const MAX_DISTANCE_METERS = 0; // 0 = ไม่จำกัดระยะ (เปลี่ยนเป็น 500 หากต้องการล็อกรัศมี 500 เมตร)
 
-    // =========================================================
     // ตรวจสอบโหมดจาก URL (?type=checkout)
-    // =========================================================
     const urlParams = new URLSearchParams(window.location.search);
-    const isCheckOut = urlParams.get("type") === "checkout";
-    const currentAction = isCheckOut ? "checkout_gps" : "checkin_gps";
-    const actionLabel = isCheckOut ? "Check-out" : "Check-in";
+    const isCheckOutMode = urlParams.get("type") === "checkout";
 
-    const pageTitle = document.getElementById("pageTitle");
-    const btnSubmit = document.getElementById("btnSubmit");
-    const btnRetry = document.getElementById("btnRetry");
-
-    pageTitle.textContent = isCheckOut ? "บันทึกเวลาออกงาน (GPS)" : "บันทึกเวลาเข้างาน (GPS)";
-    btnSubmit.textContent = "ยืนยัน " + actionLabel;
-    if (isCheckOut) {
-      btnSubmit.style.background = "#FB8C00"; // สีส้มสำหรับ Check-out
-    }
+    // DOM Elements
+    const thaiDateEl = document.getElementById('thai-date-label');
+    const clockEl = document.getElementById('live-clock');
+    const statusPill = document.getElementById('shift-status-pill');
+    const statusText = document.getElementById('shift-status-text');
+    const lineAvatar = document.getElementById('line-avatar');
+    const staffNameEl = document.getElementById('staff-name');
+    const staffMetaEl = document.getElementById('staff-meta');
+    const gpsCoordsEl = document.getElementById('gps-coords');
+    const gpsDistanceEl = document.getElementById('gps-distance');
+    const gpsRangeStatusEl = document.getElementById('gps-range-status');
+    const btnRefreshGps = document.getElementById('btn-refresh-gps');
+    const btnCheckin = document.getElementById('btn-checkin');
+    const btnCheckout = document.getElementById('btn-checkout');
+    const btnCheckinText = document.getElementById('btn-checkin-text');
+    const btnCheckoutText = document.getElementById('btn-checkout-text');
+    const todayCheckinEl = document.getElementById('today-checkin-time');
+    const todayCheckoutEl = document.getElementById('today-checkout-time');
+    const feedbackBanner = document.getElementById('attendance-feedback-banner');
+    const feedbackIcon = document.getElementById('feedback-icon');
+    const feedbackTitle = document.getElementById('feedback-title');
+    const feedbackDetail = document.getElementById('feedback-detail');
 
     let currentProfile = null;
     let currentLat = null;
     let currentLng = null;
     let currentDistance = null;
+    let isGpsReady = false;
+
+    // ปรับสีปุ่มให้สอดคล้องกับโหมดที่เปิดมาจาก Rich Menu
+    if (isCheckOutMode) {
+      statusText.textContent = 'ลงเวลาออกเวร';
+      btnCheckout.classList.remove('border', 'border-light-outline-variant', 'bg-light-surface-container-lowest', 'text-light-on-surface');
+      btnCheckout.classList.add('bg-accent', 'text-light-on-primary');
+      btnCheckin.classList.remove('bg-light-primary', 'text-light-on-primary');
+      btnCheckin.classList.add('border', 'border-light-outline-variant', 'bg-light-surface-container-lowest', 'text-light-on-surface');
+    }
+
+    // แสดงวันที่และเวลาไทยแบบเรียลไทม์
+    function updateDateTime() {
+      const now = new Date();
+      const thaiDays = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+      const thaiMonths = [
+        'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+        'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+      ];
+      thaiDateEl.textContent = `วัน${thaiDays[now.getDay()]}ที่ ${now.getDate()} ${thaiMonths[now.getMonth()]} ${now.getFullYear() + 543}`;
+
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const ss = String(now.getSeconds()).padStart(2, '0');
+      clockEl.textContent = `${hh}:${mm}:${ss}`;
+    }
+    updateDateTime();
+    setInterval(updateDateTime, 1000);
 
     // สูตรคำนวณระยะห่าง (Haversine) หน่วยเป็นเมตร
     function calcDistance(lat1, lon1, lat2, lon2) {
@@ -134,52 +300,41 @@
       return Math.round(R * c);
     }
 
-    async function main() {
-      try {
-        await liff.init({ liffId: LIFF_ID });
-        if (!liff.isLoggedIn()) {
-          liff.login({ redirectUri: window.location.href });
-          return;
-        }
-        currentProfile = await liff.getProfile();
+    function showFeedback(type, title, detail) {
+      feedbackBanner.hidden = false;
+      feedbackTitle.textContent = title;
+      feedbackDetail.textContent = detail;
 
-        // แสดงชื่อ LINE รอไว้ก่อนระหว่างโหลดข้อมูลจาก Sheet
-        const userDisplay = document.getElementById("userDisplay");
-        userDisplay.innerHTML = `<div><strong>LINE:</strong> ${currentProfile.displayName}</div><div>กำลังโหลดข้อมูลชื่อ-สกุล...</div>`;
-
-        // ดึงชื่อ-นามสกุล และกลุ่มงานจากแท็บ Users
-        const res = await fetch(`${GAS_URL}?action=getUser&userId=${encodeURIComponent(currentProfile.userId)}&t=${Date.now()}`);
-        const userRes = await res.json();
-        
-       if (userRes.status === "success") {
-          userDisplay.innerHTML = `
-            <div><strong>LINE:</strong> ${currentProfile.displayName}</div>
-            <div><strong>ชื่อ-สกุล:</strong> ${userRes.name}</div>
-            <div><strong>กลุ่มงาน:</strong> ${userRes.group}</div>
-          `;
-        } else {
-          userDisplay.style.background = "#ffebee";
-          userDisplay.innerHTML = `
-            <div><strong>LINE:</strong> ${currentProfile.displayName}</div>
-            <div style="color:#c62828;"><strong>สถานะ:</strong> ยังไม่ได้ลงทะเบียน กรุณาลงทะเบียนก่อนใช้งาน</div>
-          `;
-        }
-        getGPS();
-      } catch (err) {
-        console.error("LIFF Init Error:", err);
-        document.getElementById("userDisplay").textContent = "ไม่สามารถเชื่อมต่อ LINE LIFF ได้";
+      if (type === 'error') {
+        feedbackBanner.classList.remove('border-light-primary', 'bg-light-surface-variant');
+        feedbackBanner.classList.add('border-light-error', 'bg-light-error-container');
+        feedbackIcon.textContent = 'error';
+        feedbackIcon.classList.remove('text-light-primary');
+        feedbackIcon.classList.add('text-light-error');
+      } else {
+        feedbackBanner.classList.remove('border-light-error', 'bg-light-error-container');
+        feedbackBanner.classList.add('border-light-primary', 'bg-light-surface-variant');
+        feedbackIcon.textContent = 'check_circle';
+        feedbackIcon.classList.remove('text-light-error');
+        feedbackIcon.classList.add('text-light-primary');
       }
     }
 
+    function setButtonsDisabled(disabled) {
+      btnCheckin.disabled = disabled;
+      btnCheckout.disabled = disabled;
+    }
+
+    // ดึงพิกัด GPS
     function getGPS() {
-      document.getElementById("coordsText").textContent = "กำลังค้นหาตำแหน่ง GPS...";
-      document.getElementById("distanceText").textContent = "-";
-      document.getElementById("rangeStatus").innerHTML = "";
-      btnRetry.style.display = "none";
-      btnSubmit.disabled = true;
+      isGpsReady = false;
+      setButtonsDisabled(true);
+      gpsCoordsEl.textContent = 'กำลังค้นหาตำแหน่ง GPS...';
+      gpsDistanceEl.textContent = '-';
+      gpsRangeStatusEl.textContent = '';
 
       if (!navigator.geolocation) {
-        document.getElementById("coordsText").textContent = "อุปกรณ์ไม่รองรับ GPS";
+        gpsCoordsEl.textContent = 'อุปกรณ์ไม่รองรับ GPS';
         return;
       }
 
@@ -189,41 +344,51 @@
           currentLng = pos.coords.longitude.toFixed(6);
           currentDistance = calcDistance(pos.coords.latitude, pos.coords.longitude, TARGET_LAT, TARGET_LNG);
 
-          document.getElementById("coordsText").textContent = `${currentLat}, ${currentLng}`;
-          document.getElementById("distanceText").textContent = `${currentDistance} เมตร`;
-
-          const statusEl = document.getElementById("rangeStatus");
+          gpsCoordsEl.textContent = `${currentLat}, ${currentLng}`;
+          gpsDistanceEl.textContent = `ห่าง ${currentDistance} ม.`;
 
           if (MAX_DISTANCE_METERS === 0 || currentDistance <= MAX_DISTANCE_METERS) {
-            statusEl.innerHTML = '<span class="status-ok">✓ อยู่ในพื้นที่ที่กำหนด</span>';
-            btnSubmit.disabled = false;
+            gpsRangeStatusEl.textContent = '✓ อยู่ในระยะที่กำหนด';
+            gpsRangeStatusEl.className = 'font-label text-label-sm text-light-primary font-semibold';
+            isGpsReady = true;
+            setButtonsDisabled(false);
           } else {
-            statusEl.innerHTML = `<span class="status-err">✗ อยู่นอกพื้นที่ (เกิน ${MAX_DISTANCE_METERS} ม.)</span>`;
-            btnSubmit.disabled = true;
-            btnRetry.style.display = "block";
+            gpsRangeStatusEl.textContent = `✗ อยู่นอกระยะ (เกิน ${MAX_DISTANCE_METERS} ม.)`;
+            gpsRangeStatusEl.className = 'font-label text-label-sm text-light-error font-semibold';
+            isGpsReady = false;
+            setButtonsDisabled(true);
           }
         },
         (err) => {
-          console.error("GPS Error:", err);
-          document.getElementById("coordsText").textContent = "กรุณาอนุญาตการเข้าถึงตำแหน่ง (Location)";
-          btnRetry.style.display = "block";
+          console.error('GPS Error:', err);
+          gpsCoordsEl.textContent = 'กรุณาอนุญาตการเข้าถึงตำแหน่ง';
+          gpsRangeStatusEl.textContent = '✗ ไม่พบพิกัด';
+          gpsRangeStatusEl.className = 'font-label text-label-sm text-light-error font-semibold';
         },
         { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
       );
     }
 
-    btnRetry.addEventListener("click", getGPS);
+    btnRefreshGps.addEventListener('click', getGPS);
 
-    btnSubmit.addEventListener("click", async () => {
-      btnSubmit.disabled = true;
-      btnSubmit.textContent = "กำลังบันทึก...";
+    // ส่งข้อมูลบันทึกเวลาเข้า-ออกงาน
+    async function submitAttendance(isCheckOut) {
+      if (!isGpsReady || !currentProfile) return;
+
+      const action = isCheckOut ? 'checkout_gps' : 'checkin_gps';
+      const actionLabel = isCheckOut ? 'Check-out' : 'Check-in';
+      const activeBtnText = isCheckOut ? btnCheckoutText : btnCheckinText;
+      const originalText = activeBtnText.textContent;
+
+      setButtonsDisabled(true);
+      activeBtnText.textContent = 'กำลังบันทึก...';
 
       try {
         const res = await fetch(GAS_URL, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
-            action: currentAction,
+            action: action,
             userId: currentProfile.userId,
             displayName: currentProfile.displayName,
             lat: currentLat,
@@ -234,37 +399,85 @@
 
         const result = await res.json();
 
-        if (result.status === "success") {
+        if (result.status === 'success') {
+          if (isCheckOut) {
+            todayCheckoutEl.textContent = result.time || clockEl.textContent;
+            statusText.textContent = 'ออกเวรแล้ว';
+            showFeedback('success', 'เช็คเอาท์ออกเวรสำเร็จ', `บันทึกเวลาออกเวร ณ เวลา ${result.time} เรียบร้อยแล้ว`);
+          } else {
+            todayCheckinEl.textContent = result.time || clockEl.textContent;
+            statusText.textContent = 'กำลังปฏิบัติเวร';
+            statusPill.classList.remove('bg-light-surface-container-high', 'text-light-on-surface-variant');
+            statusPill.classList.add('bg-light-surface-variant', 'text-light-primary');
+            showFeedback('success', 'เช็คอินเข้าเวรสำเร็จ', `บันทึกเวลาเข้าเวร ณ เวลา ${result.time} เรียบร้อยแล้ว`);
+          }
+
           if (liff.isInClient()) {
             try {
               await liff.sendMessages([
                 {
-                  type: "text",
+                  type: 'text',
                   text: `${actionLabel} พิกัด: ${currentLat},${currentLng} (${result.time})`
                 }
               ]);
             } catch (msgErr) {
-              console.error("Send message error:", msgErr);
-              alert("บันทึกสำเร็จแล้ว แต่ส่งข้อความเข้าแชทไม่สำเร็จ: " + msgErr.message);
+              console.error('Send message error:', msgErr);
             }
             liff.closeWindow();
-          } else {
-            alert(result.message);
           }
         } else {
-          alert("ผิดพลาด: " + result.message);
-          btnSubmit.disabled = false;
-          btnSubmit.textContent = "ยืนยัน " + actionLabel;
+          showFeedback('error', 'ไม่สามารถบันทึกเวลาได้', result.message || 'เกิดข้อผิดพลาดในการบันทึกข้อมูล');
+          setButtonsDisabled(false);
         }
       } catch (err) {
-        console.error("Submit error:", err);
-        alert("ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่อีกครั้ง");
-        btnSubmit.disabled = false;
-        btnSubmit.textContent = "ยืนยัน " + actionLabel;
+        console.error('Submit error:', err);
+        showFeedback('error', 'เชื่อมต่อไม่สำเร็จ', 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่อีกครั้ง');
+        setButtonsDisabled(false);
+      } finally {
+        activeBtnText.textContent = originalText;
       }
-    });
+    }
+
+    btnCheckin.addEventListener('click', () => submitAttendance(false));
+    btnCheckout.addEventListener('click', () => submitAttendance(true));
+
+    // เริ่มต้นการทำงานของ LINE LIFF และโหลดชื่อ-นามสกุล / กลุ่มงาน
+    async function main() {
+      try {
+        await liff.init({ liffId: LIFF_ID });
+        if (!liff.isLoggedIn()) {
+          liff.login({ redirectUri: window.location.href });
+          return;
+        }
+        currentProfile = await liff.getProfile();
+        if (currentProfile.pictureUrl) {
+          lineAvatar.src = currentProfile.pictureUrl;
+        }
+        staffNameEl.textContent = currentProfile.displayName;
+        staffMetaEl.textContent = 'กำลังโหลดข้อมูลชื่อ-สกุล...';
+
+        const res = await fetch(`${GAS_URL}?action=getUser&userId=${encodeURIComponent(currentProfile.userId)}&t=${Date.now()}`);
+        const userRes = await res.json();
+
+        if (userRes.status === 'success') {
+          staffNameEl.textContent = userRes.name;
+          staffMetaEl.textContent = `${userRes.group} • LINE: ${currentProfile.displayName}`;
+        } else {
+          staffNameEl.textContent = currentProfile.displayName;
+          staffMetaEl.textContent = 'ยังไม่ได้ลงทะเบียน กรุณาลงทะเบียนก่อนใช้งาน';
+          showFeedback('error', 'ไม่พบข้อมูลการลงทะเบียน', 'กรุณากดปุ่มลงทะเบียนที่เมนูด้านล่างก่อนบันทึกเวลาครับ');
+        }
+
+        getGPS();
+      } catch (err) {
+        console.error('LIFF Init Error:', err);
+        staffNameEl.textContent = 'ไม่สามารถเชื่อมต่อ LINE LIFF ได้';
+        staffMetaEl.textContent = 'กรุณาปิดแล้วเปิดใหม่อีกครั้ง';
+      }
+    }
 
     main();
   </script>
 </body>
 </html>
+   
