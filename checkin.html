@@ -360,6 +360,24 @@
       btnCheckout.disabled = disabled;
     }
 
+    // แสดง Modal แจ้งเตือนกรณี LINE ID ยังไม่ได้ลงทะเบียน
+    function showUnregisteredModal() {
+      const iconContainer = successModalBackdrop.querySelector('.w-14');
+      const iconEl = iconContainer.querySelector('.material-symbols-outlined');
+      const descEl = document.getElementById('success-modal-desc');
+
+      iconContainer.classList.remove('bg-light-surface-variant', 'text-light-primary');
+      iconContainer.classList.add('bg-light-error-container', 'text-light-error');
+      iconEl.textContent = 'warning';
+
+      successModalTitle.textContent = 'ยังไม่ได้ลงทะเบียน';
+      descEl.textContent = 'ไม่พบข้อมูลบัญชี LINE ของท่านในระบบ กรุณากดปุ่มลงทะเบียนที่เมนูด้านล่างก่อนใช้งานครับ';
+      btnConfirmClose.classList.remove('bg-light-primary', 'hover:bg-light-primary-container');
+      btnConfirmClose.classList.add('bg-light-error', 'hover:opacity-90');
+
+      successModalBackdrop.hidden = false;
+    }
+
     // ดึงพิกัด GPS
     function getGPS() {
       isGpsReady = false;
@@ -520,9 +538,12 @@
             statusPill.classList.add('bg-light-surface-container-high', 'text-light-on-surface');
           }
         } else {
+          // ❌ ยังไม่พบข้อมูลการลงทะเบียน
           staffNameEl.textContent = currentProfile.displayName;
-          staffMetaEl.textContent = 'ยังไม่ได้ลงทะเบียน กรุณาลงทะเบียนก่อนใช้งาน';
-          showFeedback('error', 'ไม่พบข้อมูลการลงทะเบียน', 'กรุณากดปุ่มลงทะเบียนที่เมนูด้านล่างก่อนบันทึกเวลาครับ');
+          staffMetaEl.textContent = 'ยังไม่ได้ลงทะเบียนในระบบ';
+          setButtonsDisabled(true);     // ล็อกปุ่ม Check-in / Check-out
+          showUnregisteredModal();      // เปิด Modal แจ้งเตือน (กดตกลงแล้วปิดหน้าต่าง)
+          return;                       // หยุดไม่ต้องเรียก getGPS() ต่อ
         }
 
         getGPS();
