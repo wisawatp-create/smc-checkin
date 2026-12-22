@@ -234,6 +234,32 @@
       </button>
     </section>
   </div>
+  <!-- Out of Range Confirmation Modal (hidden by default) -->
+    <div id="out-of-range-modal" hidden class="fixed inset-0 z-50 bg-light-on-surface/50 flex items-center justify-center px-page-margin">
+      <section role="dialog" aria-modal="true" aria-labelledby="oor-modal-title" aria-describedby="oor-modal-desc" class="w-full max-w-[340px] rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col items-center text-center gap-gutter-md">
+        <div class="w-14 h-14 rounded-full bg-light-error-container text-light-error flex items-center justify-center">
+          <span class="material-symbols-outlined text-[32px]" aria-hidden="true">location_off</span>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 id="oor-modal-title" class="font-headline text-headline-md text-light-on-surface">
+            คุณอยู่นอกระยะที่กำหนด
+          </h2>
+          <p id="oor-modal-desc" class="font-body text-body-md text-light-on-surface-variant text-pretty">
+            ตำแหน่งปัจจุบันห่างจากจุดเช็คอิน <strong id="oor-distance-text" class="font-mono text-light-error">- ม.</strong> (เกินระยะ 500 ม.) ต้องการยืนยันการลงเวลาหรือไม่?
+          </p>
+        </div>
+
+        <div class="w-full grid grid-cols-2 gap-gutter-sm pt-gutter-xs">
+          <button id="btn-oor-cancel" type="button" class="w-full inline-flex items-center justify-center min-h-[48px] px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg transition-colors duration-state-change hover:bg-light-surface-container-low">
+            ยกเลิก
+          </button>
+          <button id="btn-oor-confirm" type="button" class="w-full inline-flex items-center justify-center min-h-[48px] px-gutter-md py-gutter-sm rounded bg-light-error text-light-on-error font-label text-label-lg transition-colors duration-state-change hover:opacity-90">
+            ยืนยัน
+          </button>
+        </div>
+      </section>
+    </div>
   <script>
     // =========================================================
     // ตั้งค่าหลัก
@@ -403,14 +429,13 @@
           if (MAX_DISTANCE_METERS === 0 || currentDistance <= MAX_DISTANCE_METERS) {
             gpsRangeStatusEl.textContent = '✓ อยู่ในระยะที่กำหนด';
             gpsRangeStatusEl.className = 'font-label text-label-sm text-light-primary font-semibold';
-            isGpsReady = true;
-            setButtonsDisabled(false);
           } else {
             gpsRangeStatusEl.textContent = `✗ อยู่นอกระยะ (เกิน ${MAX_DISTANCE_METERS} ม.)`;
-            gpsRangeStatusEl.className = 'font-label text-label-sm text-light-error font-semibold';            
-            isGpsReady = true;          // เปลี่ยนเป็น true
-            setButtonsDisabled(false);  // เปลี่ยนเป็น false เพื่อปลดล็อกปุ่ม
+            gpsRangeStatusEl.className = 'font-label text-label-sm text-light-error font-semibold';
           }
+          // ปลดล็อกปุ่มให้กดได้เสมอ (ถ้าอยู่นอกระยะจะไปถามยืนยันใน Modal แทน)
+          isGpsReady = true;
+          setButtonsDisabled(false);
         },
         (err) => {
           console.error('GPS Error:', err);
@@ -499,8 +524,39 @@
       }
     }
 
-    btnCheckin.addEventListener('click', () => submitAttendance(false));
-    btnCheckout.addEventListener('click', () => submitAttendance(true));
+    // Modal ยืนยันเมื่ออยู่นอกระยะ
+    const oorModal = document.getElementById('out-of-range-modal');
+    const oorDistanceText = document.getElementById('oor-distance-text');
+    const btnOorCancel = document.getElementById('btn-oor-cancel');
+    const btnOorConfirm = document.getElementById('btn-oor-confirm');
+    let pendingIsCheckOut = false;
+
+    function handleAttendanceClick(isCheckOut) {
+      if (!isGpsReady || !currentProfile) return;
+
+      // ถ้าระยะเกิน MAX_DISTANCE_METERS -> เปิด Modal ยืนยันก่อนบันทึก
+      if (MAX_DISTANCE_METERS > 0 && currentDistance > MAX_DISTANCE_METERS) {
+        pendingIsCheckOut = isCheckOut;
+        oorDistanceText.textContent = `${currentDistance} ม.`;
+        oorModal.hidden = false;
+        return;
+      }
+
+      // ถ้าอยู่ในระยะ (หรือตั้ง MAX_DISTANCE_METERS = 0) -> บันทึกทันที
+      submitAttendance(isCheckOut);
+    }
+
+    btnOorCancel.addEventListener('click', () => {
+      oorModal.hidden = true;
+    });
+
+    btnOorConfirm.addEventListener('click', () => {
+      oorModal.hidden = true;
+      submitAttendance(pendingIsCheckOut);
+    });
+
+    btnCheckin.addEventListener('click', () => handleAttendanceClick(false));
+    btnCheckout.addEventListener('click', () => handleAttendanceClick(true));
 
     // เริ่มต้นการทำงานของ LINE LIFF และโหลดชื่อ-นามสกุล / กลุ่มงาน
     async function main() {
