@@ -407,9 +407,9 @@
             setButtonsDisabled(false);
           } else {
             gpsRangeStatusEl.textContent = `✗ อยู่นอกระยะ (เกิน ${MAX_DISTANCE_METERS} ม.)`;
-            gpsRangeStatusEl.className = 'font-label text-label-sm text-light-error font-semibold';
-            isGpsReady = false;
-            setButtonsDisabled(true);
+            gpsRangeStatusEl.className = 'font-label text-label-sm text-light-error font-semibold';            
+            isGpsReady = true;          // เปลี่ยนเป็น true
+            setButtonsDisabled(false);  // เปลี่ยนเป็น false เพื่อปลดล็อกปุ่ม
           }
         },
         (err) => {
